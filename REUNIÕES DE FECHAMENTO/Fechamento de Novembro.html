@@ -129,6 +129,33 @@
   .bar-legend{display:flex;justify-content:space-between;font-size:12px;color:var(--ink-2);margin-top:6px}
   .bar-legend b{color:var(--ink)}
 
+  /* ---------- kanban (visão geral) ---------- */
+  .page.wide{padding-left:32px;padding-right:32px}
+  .kanban{display:flex;gap:14px;align-items:flex-start}
+  .kanban-col{
+    flex:1;min-width:0;display:flex;flex-direction:column;gap:12px;
+    background:rgba(108,108,255,.04);border:1px solid var(--line);border-radius:14px;padding:16px;
+  }
+  .kanban-col-head{
+    display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10.5px;font-weight:600;
+    letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);margin-bottom:2px;
+  }
+  .kanban-dot{width:8px;height:8px;border-radius:50%;flex:none}
+  .kanban-col .card,.kanban-col .stat-card{padding:16px;gap:8px}
+  .kanban-col .card h3{font-size:14px}
+  .kanban-col .card p{font-size:12.5px}
+  .kanban-col .stat-card .big{font-size:26px}
+  .kanban-col .stat-card .lbl{font-size:10px}
+  .kanban-col .stat-card p{font-size:12px}
+  .kanban-col .bar-legend{font-size:11px}
+  .kanban-col .quote{padding:14px 16px}
+  .kanban-col .quote p{font-size:12.5px}
+  .kanban-col .quote .eyebrow{font-size:10px}
+
+  @media (max-width:640px){
+    .kanban{flex-direction:column}
+  }
+
   /* ---------- rotinas / ref cards ---------- */
   .freq{
     align-self:flex-start;font-family:var(--mono);font-size:10.5px;font-weight:600;
@@ -163,95 +190,71 @@
     <div class="meta">
       <div><div class="k">Data</div><div class="v">30 de novembro de 2026</div></div>
     </div>
-    <div class="foot"><span>Uso interno · Grupo Arttico</span><span>01 / 07</span></div>
+    <div class="foot"><span>Uso interno · Grupo Arttico</span><span>01 / 05</span></div>
   </section>
 
-  <!-- O QUE FOI FEITO -->
-  <section class="page light">
+  <!-- VISÃO GERAL (KANBAN) -->
+  <section class="page light wide">
     <div class="section-head">
-      <span class="eyebrow">O que foi feito</span>
-      <h2 class="title">LPs finalizadas e produção de vídeo em ritmo constante</h2>
+      <span class="eyebrow">Visão geral do mês</span>
+      <h2 class="title">O que foi feito, números e novas iniciativas lado a lado</h2>
     </div>
 
-    <p class="subhead">Finalizado</p>
-    <div class="grid2">
-      <div class="card">
-        <span class="pill good">Finalizado</span>
-        <h3>LP da Arttico</h3>
-        <p>Reestruturação concluída no Framer.</p>
+    <div class="kanban">
+      <div class="kanban-col">
+        <div class="kanban-col-head"><span class="kanban-dot" style="background:var(--good)"></span>O que foi feito</div>
+        <div class="card">
+          <span class="pill good">Finalizado</span>
+          <h3>LP da Arttico</h3>
+          <p>Reestruturação concluída no Framer.</p>
+        </div>
+        <div class="card">
+          <span class="pill good">Finalizado</span>
+          <h3>LP da Tastto</h3>
+          <p>Ajustes de alinhamento ao funil atual concluídos.</p>
+        </div>
+        <div class="card">
+          <span class="pill info">Em andamento</span>
+          <h3>Gravações e cortes do Tastto Visita</h3>
+          <p>Produção semanal em ritmo constante, seguindo o calendário.</p>
+        </div>
       </div>
-      <div class="card">
-        <span class="pill good">Finalizado</span>
-        <h3>LP da Tastto</h3>
-        <p>Ajustes de alinhamento ao funil atual concluídos.</p>
+
+      <div class="kanban-col">
+        <div class="kanban-col-head"><span class="kanban-dot" style="background:var(--electric)"></span>Números do mês</div>
+        <div class="stat-card">
+          <span class="lbl">Kanban Design</span>
+          <span class="big">56</span>
+          <div class="bar"><div class="bar-fill" style="width:26.8%"></div></div>
+          <div class="bar-legend"><span><b>15</b> cliente</span><span><b>41</b> interna</span></div>
+        </div>
+        <div class="stat-card">
+          <span class="lbl">Arttico — MKT</span>
+          <span class="big">21</span>
+          <div class="bar"><div class="bar-fill" style="width:0%"></div></div>
+          <div class="bar-legend"><span><b>0</b> cliente</span><span><b>21</b> interna</span></div>
+        </div>
+        <div class="quote">
+          <span class="eyebrow">Total combinado</span>
+          <p><strong>77 tarefas</strong> — <strong>15 de cliente (19%)</strong> e <strong>62 internas (81%)</strong>.</p>
+        </div>
       </div>
-    </div>
 
-    <p class="subhead">Em andamento</p>
-    <div class="grid2">
-      <div class="card">
-        <span class="pill info">Em andamento</span>
-        <h3>Gravações e cortes do Tastto Visita</h3>
-        <p>Produção semanal seguindo em ritmo constante — gravações de novos episódios e cortes publicados seguindo o calendário.</p>
-      </div>
-    </div>
-
-    <div class="foot"><span>Fechamento de Novembro</span><span>02 / 07</span></div>
-  </section>
-
-  <!-- NÚMEROS DO MÊS -->
-  <section class="page light">
-    <div class="section-head">
-      <span class="eyebrow">Números do mês</span>
-      <h2 class="title">77 tarefas no total — 19% de cliente, 81% internas</h2>
-    </div>
-
-    <div class="grid2">
-      <div class="stat-card">
-        <span class="lbl">Kanban Design</span>
-        <span class="big">56</span>
-        <div class="bar"><div class="bar-fill" style="width:26.8%"></div></div>
-        <div class="bar-legend"><span><b>15</b> de cliente</span><span><b>41</b> internas</span></div>
-      </div>
-      <div class="stat-card">
-        <span class="lbl">Arttico — MKT</span>
-        <span class="big">21</span>
-        <div class="bar"><div class="bar-fill" style="width:0%"></div></div>
-        <div class="bar-legend"><span><b>0</b> de cliente</span><span><b>21</b> internas</span></div>
-      </div>
-    </div>
-
-    <div class="quote" style="margin-top:28px">
-      <span class="eyebrow">Total combinado</span>
-      <p><strong>77 tarefas</strong> entre as duas listas neste mês — <strong>15 de cliente (19%)</strong> e <strong>62 internas (81%)</strong>. O Arttico — MKT concentra conteúdo de marca e produção de vídeo, 100% interno; o volume de cliente fica todo no Design.</p>
-    </div>
-
-    <div class="foot"><span>Fechamento de Novembro</span><span>03 / 07</span></div>
-  </section>
-
-  <!-- NOVAS INICIATIVAS -->
-  <section class="page light">
-    <div class="section-head">
-      <span class="eyebrow">Novas iniciativas</span>
-      <h2 class="title">Canal do YouTube e automação de edição em teste</h2>
-    </div>
-
-    <p class="subhead">Canal do YouTube</p>
-    <div class="quote">
-      <span class="eyebrow">Decisão</span>
-      <p>O canal terá <strong>identidade visual própria</strong>, não vinculada ao Grupo Arttico. Projeto do Marketing com foco em crescimento orgânico; nicho de food ainda em avaliação.</p>
-    </div>
-
-    <p class="subhead">Edição de vídeo</p>
-    <div class="grid2">
-      <div class="card">
-        <span class="pill info">Em teste</span>
-        <h3>Integração do Claude na edição</h3>
-        <p>Ainda em período de teste e validação, aplicada aos cortes e edições de vídeo da equipe.</p>
+      <div class="kanban-col">
+        <div class="kanban-col-head"><span class="kanban-dot" style="background:var(--lavender)"></span>Novas iniciativas</div>
+        <div class="quote">
+          <span class="eyebrow">Decisão</span>
+          <p>Canal do YouTube com <strong>identidade visual própria</strong>, fora da marca Arttico. Foco em crescimento orgânico; nicho de food em avaliação.</p>
+        </div>
+        <div class="card">
+          <span class="pill info">Em teste</span>
+          <h3>Integração do Claude na edição</h3>
+          <p>Período de teste e validação, aplicada aos cortes e edições de vídeo da equipe.</p>
+        </div>
       </div>
     </div>
 
-    <div class="foot"><span>Fechamento de Novembro</span><span>04 / 07</span></div>
+    <div class="foot"><span>Fechamento de Novembro</span><span>02 / 05</span></div>
   </section>
 
   <!-- OBSERVAÇÃO -->
@@ -286,7 +289,7 @@
 
     <p class="impact-note"><strong>Objetivo:</strong> dar previsibilidade de prazo pra esse tipo de entrega e desincentivar pedidos de alteração sem limite, sem travar o fluxo do time. Valores de referência — ajustáveis conforme validação com a gestão.</p>
 
-    <div class="foot"><span>Fechamento de Novembro</span><span>05 / 07</span></div>
+    <div class="foot"><span>Fechamento de Novembro</span><span>03 / 05</span></div>
   </section>
 
   <!-- APOSTAS MKT 2027 -->
@@ -314,7 +317,7 @@
       </div>
     </div>
 
-    <div class="foot"><span>Fechamento de Novembro</span><span>06 / 07</span></div>
+    <div class="foot"><span>Fechamento de Novembro</span><span>04 / 05</span></div>
   </section>
 
   <!-- ENCERRAMENTO -->
@@ -328,7 +331,7 @@
       <li><span>Definir o nicho e o formato final do canal do YouTube.</span><span class="owner">MKT Interno</span></li>
       <li><span>Validar e priorizar as três apostas de MKT para 2027.</span><span class="owner">Decisão</span></li>
     </ul>
-    <div class="foot"><span>Fechamento de Novembro</span><span>07 / 07</span></div>
+    <div class="foot"><span>Fechamento de Novembro</span><span>05 / 05</span></div>
   </section>
 
 </div>
