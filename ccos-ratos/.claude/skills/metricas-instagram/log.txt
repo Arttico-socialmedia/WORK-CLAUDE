@@ -134,4 +134,11 @@ Nada a preencher em Novembro 26 (nenhuma semana completa esta pendente).
 Nada a preencher em Outubro 26 (nenhuma semana completa esta pendente).
 Nada a preencher em Novembro 26 (nenhuma semana completa esta pendente).
 ---- 30/11/2026  9:04:24,48 ---- 
-^C
+^C---- 07/12/2026  9:00:01,19 ---- 
+Token do Instagram renovado (novos 34 dias de validade).
+
+=== Arttico ===
+Preenchendo linha da semana 4 (2026-11-22 a 30/11)
+Escrito: 15 celulas atualizadas em "Novembro 26".
+Preenchendo resumo mensal de Novembro em "Novembro 26".
+ERRO: Erro Instagram (follower_count): {"message":"(#100) (follower_count) metric only supports querying data for the last 30 days excluding the current day","code":100,"type":"OAuthException","fbtrace_id":"ATiaPXFg6DWeNZkZUFV5lTI"}
