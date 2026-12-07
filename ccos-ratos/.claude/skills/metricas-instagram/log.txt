@@ -142,3 +142,26 @@ Preenchendo linha da semana 4 (2026-11-22 a 30/11)
 Escrito: 15 celulas atualizadas em "Novembro 26".
 Preenchendo resumo mensal de Novembro em "Novembro 26".
 ERRO: Erro Instagram (follower_count): {"message":"(#100) (follower_count) metric only supports querying data for the last 30 days excluding the current day","code":100,"type":"OAuthException","fbtrace_id":"ATiaPXFg6DWeNZkZUFV5lTI"}
+---- 07/12/2026 10:35:18,59 ---- 
+Token do Instagram renovado (novos 34 dias de validade).
+
+=== Arttico ===
+Limpas 4 semana(s) copiadas de "Novembro 26" em "Dezembro 26".
+Nada a preencher em Novembro 26 (nenhuma semana completa esta pendente).
+Preenchendo linha da semana 1 (2026-12-01 a 6/12)
+Escrito: 15 celulas atualizadas em "Dezembro 26".
+Nada a preencher em Dezembro 26 (nenhuma semana completa esta pendente).
+Formulas do resumo de Dezembro criadas em "Dezembro 26" (15 celulas).
+Totais finais de Novembro copiados para "Dezembro 26" (15 celulas).
+
+=== Tastto ===
+Limpas 2 semana(s) copiadas de "Novembro 26" em "Dezembro 26".
+Preenchendo linha da semana 4 (2026-11-22 a 30/11)
+Escrito: 15 celulas atualizadas em "Novembro 26".
+Nada a preencher em Novembro 26 (nenhuma semana completa esta pendente).
+Preenchendo linha da semana 1 (2026-12-01 a 6/12)
+Aviso: -1 interacoes vieram de conteudo impulsionado (AD) e nao entram em nenhuma coluna (sem coluna propria na planilha).
+Escrito: 15 celulas atualizadas em "Dezembro 26".
+Nada a preencher em Dezembro 26 (nenhuma semana completa esta pendente).
+Formulas do resumo de Dezembro criadas em "Dezembro 26" (15 celulas).
+Totais finais de Novembro copiados para "Dezembro 26" (15 celulas).

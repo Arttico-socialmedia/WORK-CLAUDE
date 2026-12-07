@@ -162,17 +162,28 @@ function parseWeekLabel(label) {
 async function processarMarca(nome, spreadsheetId, accountId, env, accessToken) {
   console.log(`\n=== ${nome} ===`);
   const hoje = new Date();
-  const candidatos = [mesAnterior(hoje), hoje];
+  const ant = mesAnterior(hoje);
+  const tabAnt = tabNameFor(ant);
+  const tabAtual = tabNameFor(hoje);
+  const existeAnt = await tabExiste(spreadsheetId, tabAnt, accessToken);
+  const existeAtual = await tabExiste(spreadsheetId, tabAtual, accessToken);
 
-  for (const dataRef of candidatos) {
-    const tab = tabNameFor(dataRef);
-    const existe = await tabExiste(spreadsheetId, tab, accessToken);
+  if (existeAnt && existeAtual) await limparSemanasCopiadas(tabAnt, tabAtual, spreadsheetId, accessToken);
+
+  for (const [tab, dataRef, existe] of [[tabAnt, ant, existeAnt], [tabAtual, hoje, existeAtual]]) {
     if (!existe) {
       console.log(`Aba "${tab}" ainda nao existe, pulando (precisa ser criada manualmente).`);
       continue;
     }
-    await processarAba(tab, dataRef.getFullYear(), spreadsheetId, accountId, env, accessToken, hoje);
+    // preenche todas as semanas completas pendentes (uma por vez, da mais antiga para a mais nova)
+    for (let n = 0; n < 5; n++) {
+      const preencheu = await processarAba(tab, dataRef.getFullYear(), spreadsheetId, accountId, env, accessToken, hoje);
+      if (!preencheu) break;
+    }
+    await garantirFormulasDoMes(tab, spreadsheetId, accessToken);
   }
+
+  if (existeAnt && existeAtual) await sincronizarMesAnterior(tabAnt, tabAtual, spreadsheetId, accessToken);
 }
 
 async function processarAba(tab, ano, spreadsheetId, accountId, env, accessToken, hoje) {
@@ -198,8 +209,7 @@ async function processarAba(tab, ano, spreadsheetId, accountId, env, accessToken
 
   if (!alvo) {
     console.log(`Nada a preencher em ${tab} (nenhuma semana completa esta pendente).`);
-    await preencherResumoMensal(tab, ano, spreadsheetId, accountId, env, accessToken, hoje);
-    return;
+    return false;
   }
 
   const rowJR = 37 + alvo.rowG - 21; // mesma posicao relativa (Semana1->37, Semana2->38, ...)
@@ -220,8 +230,7 @@ async function processarAba(tab, ano, spreadsheetId, accountId, env, accessToken
 
   const result = await sheetsBatchUpdate(spreadsheetId, updates, accessToken);
   console.log(`Escrito: ${result.totalUpdatedCells} celulas atualizadas em "${tab}".`);
-
-  await preencherResumoMensal(tab, ano, spreadsheetId, accountId, env, accessToken, hoje);
+  return true;
 }
 
 async function buscarMetricas(accountId, token, since, until) {
@@ -255,48 +264,79 @@ async function buscarMetricas(accountId, token, since, until) {
   };
 }
 
-// Preenche a linha de resumo do mes nas tabelas anuais ("Seguidores 2026", "Contas alcancadas/engajamento 2026")
-// quando o mes ja terminou e essa linha ainda esta vazia. Segue o mesmo princípio das semanas: so preenche o que falta.
-async function preencherResumoMensal(tab, ano, spreadsheetId, accountId, env, accessToken, hoje) {
+// Linha do mes nas tabelas anuais ("Seguidores 2026", "Contas alcancadas/engajamento 2026") da propria aba.
+// Segue o padrao que a planilha ja usa: formulas de soma das semanas (=sum(H21:H25), =sum(K37:K41)...).
+// So escreve onde a celula esta vazia; nunca sobrescreve formula ou numero que ja exista.
+// (Antes buscava o mes inteiro na API, mas a API nao devolve follower_count com mais de 30 dias e quebrava no inicio do mes seguinte.)
+const COLS_ALCANCE = ["K", "L", "M", "N", "O", "P"];
+const COLS_ENGAJ = ["S", "T", "U", "V", "W", "X", "Y", "Z"];
+
+async function garantirFormulasDoMes(tab, spreadsheetId, accessToken) {
   const mesIndex = MESES.findIndex((m) => tab.startsWith(m));
   if (mesIndex < 0) return;
-  const fimMes = new Date(ano, mesIndex + 1, 0, 23, 59, 59); // ultimo dia do mes
-  if (fimMes >= hoje) return; // mes ainda nao terminou
+  const rowSeg = 21 + mesIndex;
+  const rowAE = 22 + mesIndex; // tabelas de alcance/engajamento tem 1 linha de cabecalho a mais
+  const r = await sheetsGet(spreadsheetId, `'${tab}'!E${rowSeg}`, accessToken);
+  const r2 = await sheetsGet(spreadsheetId, `'${tab}'!K${rowAE}:Z${rowAE}`, accessToken);
+  const vazio = (v) => v === undefined || v === "";
+  const e = r.values && r.values[0] && r.values[0][0];
+  const linha = (r2.values && r2.values[0]) || [];
+  const updates = [];
+  if (vazio(e)) updates.push({ range: `'${tab}'!E${rowSeg}`, values: [["=sum(H21:H25)"]] });
+  [...COLS_ALCANCE, ...COLS_ENGAJ].forEach((c) => {
+    const v = linha[c.charCodeAt(0) - 75]; // K = indice 0
+    if (vazio(v)) updates.push({ range: `'${tab}'!${c}${rowAE}`, values: [[`=sum(${c}37:${c}41)`]] });
+  });
+  if (!updates.length) return;
+  const res = await sheetsBatchUpdate(spreadsheetId, updates, accessToken);
+  console.log(`Formulas do resumo de ${MESES[mesIndex]} criadas em "${tab}" (${res.totalUpdatedCells} celulas).`);
+}
 
-  const rowSeguidores = 21 + mesIndex;
-  const rowAlcanceEngaj = 22 + mesIndex; // tabelas de alcance/engajamento tem 1 linha de cabecalho a mais
-
-  const [colE, colK] = await Promise.all([
-    sheetsGet(spreadsheetId, `'${tab}'!E${rowSeguidores}`, accessToken),
-    sheetsGet(spreadsheetId, `'${tab}'!K${rowAlcanceEngaj}`, accessToken),
-  ]);
-  const seguidoresPreenchido = colE.values && colE.values[0] && colE.values[0][0] !== undefined && colE.values[0][0] !== "";
-  const alcancePreenchido = colK.values && colK.values[0] && colK.values[0][0] !== undefined && colK.values[0][0] !== "";
-  if (seguidoresPreenchido && alcancePreenchido) return; // resumo do mes ja esta completo
-
-  console.log(`Preenchendo resumo mensal de ${MESES[mesIndex]} em "${tab}".`);
-
-  const inicioMes = new Date(ano, mesIndex, 1, 0, 0, 0);
-  const fimMesExclusivo = new Date(ano, mesIndex + 1, 1, 0, 0, 0);
-  const since = Math.floor(inicioMes.getTime() / 1000);
-  const until = Math.floor(fimMesExclusivo.getTime() / 1000);
-
-  // soma das semanas ja preenchidas (H21:H25) para o total de seguidores do mes
-  const semanas = await sheetsGet(spreadsheetId, `'${tab}'!H21:H25`, accessToken);
-  const somaSeguidores = (semanas.values || []).reduce((acc, row) => {
-    const v = row && row[0];
-    return v !== undefined && v !== "" ? acc + Number(v) : acc;
-  }, 0);
-
-  const m = await buscarMetricas(accountId, env.INSTAGRAM_ACCESS_TOKEN, since, until);
-
+// Na aba do mes atual (duplicada da anterior), a linha do mes anterior nas tabelas anuais fica congelada
+// com os numeros do dia da copia. Quando o mes anterior termina, copia os totais finais dele para ca (valores).
+async function sincronizarMesAnterior(tabAnt, tabAtual, spreadsheetId, accessToken) {
+  const mesIndex = MESES.findIndex((m) => tabAnt.startsWith(m));
+  if (mesIndex < 0) return;
+  const rowSeg = 21 + mesIndex;
+  const rowAE = 22 + mesIndex;
+  const seg = await sheetsGet(spreadsheetId, `'${tabAnt}'!E${rowSeg}`, accessToken);
+  const ae = await sheetsGet(spreadsheetId, `'${tabAnt}'!K${rowAE}:Z${rowAE}`, accessToken);
+  const num = (v) => (v === undefined || v === "" ? "" : Number(String(v).replace(/\./g, "").replace(",", ".")));
+  const segV = seg.values && seg.values[0] ? num(seg.values[0][0]) : "";
+  const aeV = ((ae.values && ae.values[0]) || []).map(num);
+  while (aeV.length < 16) aeV.push("");
+  aeV[6] = ""; // coluna Q (espacador) e R (rotulo do mes) nao sao numeros
   const updates = [
-    { range: `'${tab}'!E${rowSeguidores}`, values: [[somaSeguidores]] },
-    { range: `'${tab}'!K${rowAlcanceEngaj}:P${rowAlcanceEngaj}`, values: [[m.alcanceGeral, m.alcanceGeral, m.seguidoresAlcance, m.naoSeguidoresAlcance, m.visitasPerfil, m.toquesSite]] },
-    { range: `'${tab}'!S${rowAlcanceEngaj}:Z${rowAlcanceEngaj}`, values: [[m.engajamento, "", "", m.interacoesGeral, m.interacoesGeral, m.interPost, m.interReel, m.interStory]] },
+    { range: `'${tabAtual}'!E${rowSeg}`, values: [[segV]] },
+    { range: `'${tabAtual}'!K${rowAE}:P${rowAE}`, values: [aeV.slice(0, 6)] },
+    { range: `'${tabAtual}'!S${rowAE}:Z${rowAE}`, values: [aeV.slice(8, 16)] },
   ];
-  const result = await sheetsBatchUpdate(spreadsheetId, updates, accessToken);
-  console.log(`Resumo mensal escrito: ${result.totalUpdatedCells} celulas em "${tab}".`);
+  const res = await sheetsBatchUpdate(spreadsheetId, updates, accessToken);
+  console.log(`Totais finais de ${MESES[mesIndex]} copiados para "${tabAtual}" (${res.totalUpdatedCells} celulas).`);
+}
+
+// Aba nova duplicada da anterior: semanas que ainda nao aconteceram podem vir com os numeros do mes anterior.
+// Limpa so as linhas de semana em que (a) o saldo de seguidores (col. H) esta vazio e (b) os numeros sao
+// identicos aos da mesma linha na aba anterior, ou seja, sao copia.
+async function limparSemanasCopiadas(tabAnt, tabAtual, spreadsheetId, accessToken) {
+  const atualH = (await sheetsGet(spreadsheetId, `'${tabAtual}'!H21:H25`, accessToken)).values || [];
+  const atual = (await sheetsGet(spreadsheetId, `'${tabAtual}'!K37:Z41`, accessToken)).values || [];
+  const ant = (await sheetsGet(spreadsheetId, `'${tabAnt}'!K37:Z41`, accessToken)).values || [];
+  const updates = [];
+  for (let i = 0; i < 5; i++) {
+    const h = atualH[i] && atualH[i][0];
+    // compara so as colunas de numeros (K..P = 0..5, S..Z = 8..15); Q e o espacador e R tem o rotulo "Semana N"
+    const nums = (row) => { const r = row || []; return [...r.slice(0, 6), ...r.slice(8, 16)].map((v) => (v === undefined ? "" : v)).join("|"); };
+    const a = nums(atual[i]);
+    const b = nums(ant[i]);
+    if ((h === undefined || h === "") && a.replace(/\|/g, "") !== "" && a === b) {
+      updates.push({ range: `'${tabAtual}'!K${37 + i}:P${37 + i}`, values: [["", "", "", "", "", ""]] });
+      updates.push({ range: `'${tabAtual}'!S${37 + i}:Z${37 + i}`, values: [["", "", "", "", "", "", "", ""]] });
+    }
+  }
+  if (!updates.length) return;
+  await sheetsBatchUpdate(spreadsheetId, updates, accessToken);
+  console.log(`Limpas ${updates.length / 2} semana(s) copiadas de "${tabAnt}" em "${tabAtual}".`);
 }
 
 async function renovarTokenInstagram(env) {
@@ -327,8 +367,20 @@ async function main() {
   await renovarTokenInstagram(env);
   const accessToken = await getGoogleAccessToken(env);
 
-  await processarMarca("Arttico", "1dJ0U7OyfJmp96boDx5bYFZFn5GlQwgiVwaTjKekoDSs", env.INSTAGRAM_USER_ID_ARTTICO, env, accessToken);
-  await processarMarca("Tastto", "1KV5QpcRytdSxwrSoQ5eyME0i2yrXClvk-6OnTgK7S3w", env.INSTAGRAM_USER_ID_TASTTO, env, accessToken);
+  // cada marca roda isolada: um erro numa nao impede a outra de ser atualizada
+  let falhas = 0;
+  for (const [nome, id, conta] of [
+    ["Arttico", "1dJ0U7OyfJmp96boDx5bYFZFn5GlQwgiVwaTjKekoDSs", env.INSTAGRAM_USER_ID_ARTTICO],
+    ["Tastto", "1KV5QpcRytdSxwrSoQ5eyME0i2yrXClvk-6OnTgK7S3w", env.INSTAGRAM_USER_ID_TASTTO],
+  ]) {
+    try {
+      await processarMarca(nome, id, conta, env, accessToken);
+    } catch (err) {
+      falhas++;
+      console.error(`ERRO em ${nome}: ${err.message}`);
+    }
+  }
+  if (falhas) process.exitCode = 1;
 }
 
 main().catch((err) => {
